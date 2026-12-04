@@ -5,6 +5,7 @@
       <nav class="nav-list">
         <RouterLink to="/" class="nav-item">运营概览</RouterLink>
         <RouterLink to="/risk" class="nav-item">风险仪表板</RouterLink>
+        <RouterLink to="/coverage" class="nav-item" data-testid="nav-coverage">覆盖补招工作台</RouterLink>
         <RouterLink v-for="item in navItems" :key="item.path" :to="item.path" class="nav-item">
           {{ item.label }}
         </RouterLink>

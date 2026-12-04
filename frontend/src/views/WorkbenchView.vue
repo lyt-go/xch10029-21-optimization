@@ -15,6 +15,11 @@
       </div>
     </header>
 
+    <CoverageWorkbench
+      v-if="moduleKey === 'evacuation_drill' || moduleKey === 'public_education'"
+      :mode="moduleKey === 'public_education' ? 'education' : 'drill'"
+    />
+
     <div class="stat-row">
       <article v-for="item in stats" :key="item.label" class="stat-card">
         <span class="stat-label">{{ item.label }}</span>
@@ -96,6 +101,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 
+import CoverageWorkbench from '@/components/CoverageWorkbench.vue'
 import {
   createEntry,
   downloadEntries,

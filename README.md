@@ -75,3 +75,55 @@ npm run dev
 - 各模块的校验和状态流转位于对应的服务文件中。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 覆盖筛选与演练补招工作台
+
+针对“科普宣传受众换批次后补招名单重复”和疏散演练补招跨车次重复通知问题，
+在通用模块之外新增了活动作用域的覆盖筛选引擎与办理工作台：
+
+- 后端：`backend/app/services/coverage.py`（领域规则与办理事务）、
+  `backend/app/routers/coverage.py`（`/api/coverage/*` 接口）、
+  `backend/app/coverage_seed.py`（鲁甸 HP-25003 演练 + 科普 PE-2 共用受众的场景数据，
+  持久化在 `coverage_workspace` 表，随 SQLite 保存，重开名单不丢用法与冲突处理记录）。
+- 前端：`frontend/src/components/CoverageWorkbench.vue`，挂在
+  `/evacuation_drill`（演练工作台内嵌完整车次流程）、`/public_education`（科普批次去重视图）
+  和独立路由 `/coverage`（导航“覆盖补招工作台”）。
+
+覆盖筛选硬规则：
+
+1. 身份键为「原活动引用 + 受众编号 + 实际接收对象」，同名群体（鲁甸/宝兴两名“王梓涵”、
+   两个六年级(2)班）按原活动区分，不按姓名合并；
+2. 跨隐患点签到（CV-102、CV-118 @ HP-25001）不抵扣 HP-25003 演练覆盖；
+3. 同一次覆盖内重复实际签到（CV-625/CV-626）只计一次；
+4. 补招对象以经核对的演练补招范围单 `SCOPE-DRILL-20261205` 为权威依据，
+   学校 3 名从未参训者（原候补号 `HB-LTZX-L62-01/02/03`）与居民 2 名从未签到者
+   （`HB-BBC-JM-01/02`）均可逐人检出；
+5. 正式通知（如 `NTF-DRILL-20261203-001/002`）为不可变台账，可回查原补招人与依据；
+   CV-630 晚到补签到（郑安平，AU-R-003）判定已覆盖，第一车、第二车均不发通知，
+   晚到签到不改旧通知；
+6. 通知发送幂等：同一范围条目/同一受众同一活动已有正式通知即跳过；
+   若今车已发同批一人，其余人员原候补号转下班并留痕，不得计为本车已收。
+
+办理流程（接口与界面按钮一致）：
+
+```text
+GET  /api/coverage/state                 工作台完整快照（范围单/筛选/车次/通知/事件流）
+GET  /api/coverage/filter?activity=evacuation_drill:3   优化后覆盖筛选结果
+POST /api/coverage/buses/BUS-1/confirm 确认本车（真实收到学校人员 vs 余席保留其他用途）
+POST /api/coverage/buses/BUS-2/notify    第二车按条目办理同一批真实通知（幂等+冲突拦截）
+POST /api/coverage/buses/BUS-2/verify    核验后车实际接收人数与每人原编号
+GET  /api/coverage/notifications/{no}    单条通知回查原补招人与依据
+POST /api/coverage/checkins               登记签到/补签到（冲突只记录不改旧通知）
+```
+
+场景默认终态：第一车确认结论为 `seat_reserved_other_use`（余 1 席由
+`HOLD-BUS1-01` 保留给现场工作组，居民已发 2 席保留）；学校三人同班在第二车
+（带队老师杨晓梅，容量 3）整组办理，第二车实收 3 名且每人原编号可回查；
+科普 PE-2 换批次 12 条原始名单去重为 11 名受众、剔除 1 条跨批次重复。
+
+端到端验收脚本（标准库，可重复运行、幂等）：
+
+```bash
+python3 scripts/verify_coverage.py http://127.0.0.1:8000
+```
+

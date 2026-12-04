@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.coverage_seed import COVERAGE_WORKSPACE
+
 SEED_ROWS: dict[str, list[dict[str, Any]]] = {
     "hazard_point": [
         {
@@ -527,4 +529,6 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
             "备注说明": "沉降加快需加密监测频率，已上报"
         },
     ],
+    # 覆盖筛选 / 演练补招工作台聚合数据（场景明细见 app/coverage_seed.py）
+    "coverage_workspace": [COVERAGE_WORKSPACE],
 }
